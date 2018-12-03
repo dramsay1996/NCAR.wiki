@@ -20,6 +20,7 @@ services:
        dockerfile: Dockerfile`
 
 Dockerfile.txt
+
 `#using a centos base image
 FROM centos:latest
 

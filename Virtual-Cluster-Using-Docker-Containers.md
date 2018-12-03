@@ -9,7 +9,7 @@ To learn more about Linux administration and configuration of HPC systems, I bui
 
 `sudo yum install docker`
 
-3. Created a basic Docker compose file and dockerfile to generate docker containers. 
+3. Created a basic docker compose file and dockerfile to generate docker containers. 
 
 docker-compose.yaml
 ```
@@ -44,3 +44,6 @@ RUN echo "export VISIBLE=now" >> /etc/profile
 VOLUME [ "/sys/fs/cgroup" ]
 CMD ["/usr/sbin/init"]
 ```
+4. Build Dockerfile with `docker-compose build --no-cache`
+
+5. Build docker containers with `docker-compose up -d --scale container==2`

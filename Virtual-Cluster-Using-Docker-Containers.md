@@ -47,3 +47,7 @@ CMD ["/usr/sbin/init"]
 4. Build Dockerfile with `docker-compose build --no-cache`
 
 5. Build docker containers with `docker-compose up -d --scale container==2`
+
+6. Enable passwordless ssh with public-private key authentication
+
+https://medium.com/@kobirosenstein/passwordless-ssh-between-docker-containers-feb68133dfce

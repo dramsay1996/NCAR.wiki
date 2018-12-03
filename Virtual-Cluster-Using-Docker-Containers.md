@@ -21,7 +21,8 @@ services:
 
 Dockerfile.txt
 
-`#using a centos base image
+`
+#using a centos base image
 FROM centos:latest
 
 #install sytemd and ssh
@@ -40,4 +41,5 @@ ENV NOTVISIBLE "in users profile"
 RUN echo "export VISIBLE=now" >> /etc/profile
 
 VOLUME [ "/sys/fs/cgroup" ]
-CMD ["/usr/sbin/init"]`
+CMD ["/usr/sbin/init"]
+`

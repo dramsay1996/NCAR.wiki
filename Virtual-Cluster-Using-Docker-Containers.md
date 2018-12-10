@@ -49,5 +49,19 @@ CMD ["/usr/sbin/init"]
 5. Build docker containers with `docker-compose up -d --scale container==2`
 
 6. Enable passwordless ssh with public-private key authentication
+Inside of Docker Container:
+```
+ssh-keygen
+ssh-copy-id -i ~/.ssh/id_rsa.pub root@CONTAINERweWANTaccessTO
+```
 
 https://medium.com/@kobirosenstein/passwordless-ssh-between-docker-containers-feb68133dfce
+
+Useful Tips:
+
+Docker containers are very lightweight and quit easily. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.
+
+```
+docker run -d container_image_here /usr/sbin/init
+docker exec -it container_id_here /bin/bash
+```

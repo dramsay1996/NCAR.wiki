@@ -63,6 +63,9 @@ https://www.howtoforge.com/nfs-server-and-client-on-centos-7
 
 You will need to re-run the containers with the --privileged flag to use the mount command.
 
+8. Installing Slurm Workload Manager
+ https://www.slothparadise.com/how-to-install-slurm-on-centos-7-cluster/
+
 Useful Tips:
 
 Docker containers are very lightweight and quit if they aren't running a process. You will likely need to re-run your containers several times. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.

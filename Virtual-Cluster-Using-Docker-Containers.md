@@ -57,9 +57,15 @@ ssh-copy-id -i ~/.ssh/id_rsa.pub root@CONTAINERweWANTaccessTO
 
 https://medium.com/@kobirosenstein/passwordless-ssh-between-docker-containers-feb68133dfce
 
+7. Create a networked file system (NFS) on the host machine and mount in docker containers.
+
+https://www.howtoforge.com/nfs-server-and-client-on-centos-7
+
+You will need to re-run the containers with the --privileged flag to use the mount command.
+
 Useful Tips:
 
-Docker containers are very lightweight and quit easily. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.
+Docker containers are very lightweight and quit if they aren't running a process. You will likely need to re-run your containers several times. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.
 
 ```
 docker run -d container_image_here /usr/sbin/init

@@ -66,6 +66,14 @@ You will need to re-run the containers with the --privileged flag to use the mou
 8. Installing Slurm Workload Manager
  https://www.slothparadise.com/how-to-install-slurm-on-centos-7-cluster/
 
+*Go to the schedMD website to get the latest .bz2 file and make sure it is in ~/rpmbuild/SOURCES
+https://www.schedmd.com/downloads.php
+
+*Install cpan
+```
+yum install cpan
+```
+
 Useful Tips:
 
 Docker containers are very lightweight and quit if they aren't running a process. You will likely need to re-run your containers several times. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.

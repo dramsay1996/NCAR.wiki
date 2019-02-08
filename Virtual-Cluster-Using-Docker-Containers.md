@@ -41,15 +41,10 @@ VOLUME [ "/sys/fs/cgroup" ]
 CMD ["/usr/sbin/init"]
 ```
 
-4. I then wrote a bash script to automate the creation of these docker containers. There is a lot of configuring that needed to be done to make them work together as a cluster and I did most of it using Docker exec commands. The script is
+4. I then wrote a bash script to automate the creation of these docker containers. There is a lot of configuring that needed to be done to make them work together as a cluster and I did most of it using Docker exec commands. The script is below:
 
-5. Build docker containers with `docker-compose up -d --scale container==2`
-
-6. Enable passwordless ssh with public-private key authentication
-Inside of Docker Container:
 ```
-ssh-keygen
-ssh-copy-id -i ~/.ssh/id_rsa.pub root@CONTAINERweWANTaccessTO
+script here when complete
 ```
 
 https://medium.com/@kobirosenstein/passwordless-ssh-between-docker-containers-feb68133dfce

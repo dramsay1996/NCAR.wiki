@@ -1,38 +1,34 @@
-To learn more about Linux administration and configuration of HPC systems, I built a "virtual cluster" using docker containers running on the Futures Lab hlphi02 computer.
+Virtual HPC clusters are useful HPC test environments. Using containers or virtual machines, they simulate a real HPC cluster without the need for many systems. While their performance is not comparable to an actual HPC system, they are simple to rebuild if broken and therefore make a good place for testing software on a small scale. Building one is also an excellent way to learn about HPC architecture and become familiar with some software tools that are useful in many other applications. I am building a virtual cluster using Docker Containers running on hlphi02 in the Futures Lab. This is an overview of how I accomplished this.
 
-1. Built hlphi02 using CentOS 7:
-* Created bootable (CentOS7 minimal) USB using Rufus
-* Used RAID 1 (redundant) disk partition
-* Used Spider KVM over IP tool to remotely build machine
+1. Imaged/built hlphi02 with CentOS 7:
+* Created bootable USB using Rufus (CentOS7 minimal image)
+* Set RAID 1 (redundant) disk partition during installation
+* I used a Spider KVM over IP for remote access to the server during the build
 
-2. Installed docker on hlphi02 (will call "host" from now on)
+2. Installed Docker on hlphi02 (referred to as "the host" from now on)
 
 `sudo yum install docker`
 
-3. Created a basic docker compose file and dockerfile to generate docker containers. 
+There were plenty of other software necessary for this project that was installed by the Futures Lab provisioning software (SaltStack)
 
-docker-compose.yaml
-```
-version: '3'
-services:
-  container:
-    build:
-       context: .
-       dockerfile: Dockerfile
-```
-Dockerfile.txt
+3. After the host was setup, I created a Dockerfile for my basic node image. This included installation of all the software I want to have on each node, changes to a few settings to configure SSH, creation of a few directories, and the running of init as PID0.
 
 ```
 #using a centos base image
-FROM centos:latest
+FROM centos:latest 
 
 #install sytemd and ssh
-RUN yum install -y systemd openssh-server openssh-clients dbus
+RUN yum install -y systemd openssh-server openssh-clients dbus nfs-utils munge munge-libs munge-devel rng-tools
 
 RUN systemctl enable dbus
 
-RUN mkdir /var/run/sshd
-RUN echo 'root:password' | chpasswd
+RUN mkdir -p /mnt/nfs/home
+RUN mkdir -p /mnt/nfs/var/nfsshare
+RUN mkdir -p /etc/munge/
+RUN mkdir ~/.ssh/
+
+RUN echo "password" | passwd --stdin root
+
 RUN sed -i 's/PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config
 
 # SSH login fix. Otherwise user is kicked off after login
@@ -44,7 +40,8 @@ RUN echo "export VISIBLE=now" >> /etc/profile
 VOLUME [ "/sys/fs/cgroup" ]
 CMD ["/usr/sbin/init"]
 ```
-4. Build Dockerfile with `docker-compose build --no-cache`
+
+4. I then wrote a bash script to automate the creation of these docker containers. There is a lot of configuring that needed to be done to make them work together as a cluster and I did most of it using Docker exec commands. The script is
 
 5. Build docker containers with `docker-compose up -d --scale container==2`
 

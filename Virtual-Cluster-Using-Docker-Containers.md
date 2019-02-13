@@ -46,31 +46,42 @@ CMD ["/usr/sbin/init"]
 ```
 script here when complete
 ```
+Followed this guide to setup passwordless ssh between the containers:
 
 https://medium.com/@kobirosenstein/passwordless-ssh-between-docker-containers-feb68133dfce
 
-7. Create a networked file system (NFS) on the host machine and mount in docker containers.
+I did this a little different than described in the above guide. Primarily, rather than create a public key for each container, I created a single public/private key pair on the host machine and used the "docker cp" command to move these to the containers once they were running (see the lines in the script). I put them in both the .ssh folder and put the public key in the authorized keys file. I realize this is redundant and would like to try just using the authorized keys file for authentication (no public key in the .ssh folder) when I have the time.
+
+I also would like to automate the creation of a unique public/private key pair for each container to improve the security of the cluster (not really an issue on my host machine but in most cases this is more important).
+
+7. I created a networked file system (NFS) on the host machine and mounted in docker containers. This was straightforward.
 
 https://www.howtoforge.com/nfs-server-and-client-on-centos-7
 
-You will need to re-run the containers with the --privileged flag to use the mount command.
+8. After NFS was setup, the script installs slurm (and munge, an authentication tool that slurm is dependent on).
 
-8. Installing Slurm Workload Manager
+I used this page as a guide for writing this part of the script:
+
  https://www.slothparadise.com/how-to-install-slurm-on-centos-7-cluster/
 
-*Go to the schedMD website to get the latest .bz2 file and make sure it is in ~/rpmbuild/SOURCES
-https://www.schedmd.com/downloads.php
+Note: it is important to install munge after creating the munge and slurm users and groups.
 
-*Install cpan
+Similarly to the ssh key, I created the munge key on the host machine using the random number generator:
+
 ```
+$ dd if=/dev/random bs=1 count=1024 >/etc/munge/munge.key
+
+```
+The script copies the key to the containers.
+
+For slurm, I downloaded the source to the host machine NFS folder using:
+```
+wget http://www.schedmd.com/download/latest/slurm-18.08.5-2.tar.bz2
+```
+Then created RPMs on the host machine using rpm-build. This requires some dependencies, the one I forgot was the accounting database (mariadb) and cpan for running a perl script:
+
+```
+sudo yum install mariadb mariadb-devel mariadb-server -y
+
 yum install cpan
-```
-
-Useful Tips:
-
-Docker containers are very lightweight and quit if they aren't running a process. You will likely need to re-run your containers several times. To run one that stays running start it with /usr/sbin/init (systemd as PID1) and use -d flag to ensure it runs in the background. You'll then have a hanging shell so open a new shell and use docker exec to run bash in interactive mode.
-
-```
-docker run -d container_image_here /usr/sbin/init
-docker exec -it container_id_here /bin/bash
 ```

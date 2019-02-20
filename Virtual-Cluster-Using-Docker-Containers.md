@@ -78,10 +78,12 @@ For slurm, I downloaded the source to the host machine NFS folder using:
 ```
 wget http://www.schedmd.com/download/latest/slurm-18.08.5-2.tar.bz2
 ```
-Then created RPMs on the host machine using rpm-build. This requires some dependencies, the one I forgot was the accounting database (mariadb) and cpan for running a perl script:
+Then created RPMs on the host machine using rpm-build. This requires some dependencies which can be found in the "How to install Slurm on a CentOS 7 Cluster article above. 
 
 ```
 sudo yum install mariadb mariadb-devel mariadb-server -y
 
 yum install cpan
 ```
+
+Once the RPMs are built on the host machine, I copied them into the /var/nfsshare directory. Using another script that I copy into the nodes using Docker cp, I install the RPMs on every node. In my script it is referred to as "localRpmInstaller".

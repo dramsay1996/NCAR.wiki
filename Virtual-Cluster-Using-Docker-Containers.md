@@ -44,7 +44,154 @@ CMD ["/usr/sbin/init"]
 4. I then wrote a bash script to automate the creation of these docker containers. There is a lot of configuring that needed to be done to make them work together as a cluster and I did most of it using Docker exec commands. The script is below:
 
 ```
-script here when complete
+#!/bin/bash
+
+#This script automates the creation of a virtual cluster made from docker containers
+
+#Parameters
+num_of_nodes=4
+
+#Build an image from the Dockerfile in the same directory as this script
+docker build -t=node .
+
+
+#Create all the nodes (docker containers)
+for ((i=1; i<=$num_of_nodes; i++))
+do
+docker run -h node_$i --name node_$i -p 22 --rm --privileged -d node
+done
+
+echo "Containers are Running"
+
+echo "Setting Up Host Files"
+
+#Put the IP address and name of each container in the host file of each container
+
+for ((i=1; i<=$num_of_nodes; i++))
+do
+ for ((j=1; j<=$num_of_nodes; j++))
+ do
+  if [ "$i" -ne "$j" ]; then
+   ip=$(docker inspect -f "{{.NetworkSettings.IPAddress}}" node_$j)
+   docker exec node_$i bash -c "echo $ip node_$j >> /etc/hosts"
+   echo "wrote node_$j to node_$i host file"
+  fi
+ done
+done
+
+echo "Container Host Files are Good"
+echo "Setting up Passwordless SSH"
+
+#Take the public and private keys from the host machine and put them on every container
+for ((i=1; i<=$num_of_nodes; i++))
+do
+docker cp /etc/ssh/id_rsa node_$i:/root/.ssh/
+docker cp /etc/ssh/id_rsa.pub node_$i:/root/.ssh/
+docker exec node_$i chmod 600 /root/.ssh/id_rsa
+docker exec node_$i touch  /root/.ssh/authorized_keys
+docker exec node_$i bash -c "cat /root/.ssh/id_rsa.pub >> /root/.ssh/authorized_keys"
+done
+
+echo "Passwordless SSH is Good"
+echo "Mounting NFS"
+
+systemctl enable rpcbind
+systemctl enable nfs-server
+systemctl enable nfs-lock
+systemctl enable nfs-idmap
+
+systemctl start rpcbind
+systemctl start nfs-server
+systemctl start nfs-lock
+systemctl start nfs-idmap
+systemctl restart nfs-server
+
+for ((i=1; i<=$num_of_nodes; i++))
+do
+docker exec node_$i mount -t nfs 192.168.0.97:/home /mnt/nfs/home
+docker exec node_$i mount -t nfs 192.168.0.97:/var/nfsshare/ /mnt/nfs/var/nfsshare
+done
+
+echo "NFS is Good"
+echo "Setting Up Munge for Slurm"
+
+for ((i=1; i<=$num_of_nodes; i++))
+do
+
+docker exec node_$i yum install mariadb-server mariadb-devel -y
+
+docker exec node_$i groupadd -g 991 munge
+docker exec node_$i useradd  -m -c "this is the munge user" -d /var/lib/munge -u 991 -g munge -s /sbin/nologin munge
+
+docker exec node_$i groupadd -g 992 slurm
+docker exec node_$i useradd  -m -c "this is the slurm user" -d /var/lib/slurm -u 992 -g slurm -s /bin/bash slurm
+
+docker exec node_$i yum install munge munge-devel munge-libs -y
+
+docker cp /etc/munge/munge.key node_$i:/etc/munge/
+
+docker exec node_$i chown -R munge: /etc/munge/ /var/log/munge/
+docker exec node_$i chmod 0700 /etc/munge/ /var/log/munge/
+
+docker exec node_$i systemctl enable munge
+docker exec node_$i systemctl start munge
+
+echo "Munge is Good"
+echo "Installing Stuff for Slurm"
+
+docker exec node_$i yum install openssl openssl-devel pam-devel numactl numactl-devel hwloc hwloc-devel lua lua-devel readline-devel rrdtool-devel ncurses-devel man2html libibmad libibumad -y
+
+echo "Installing Slurm RPMs from Host Machine"
+
+docker cp /cluster/localRpmInstaller node_$i:/etc/
+
+docker exec node_$i /etc/localRpmInstaller
+
+echo "be patient or you'll eff it up"
+
+docker cp /etc/slurm/slurm.conf node_$i:/etc/slurm/
+
+done
+
+echo "Slurm RPMs are in the containers"
+echo "Configuring Slurm"
+
+#do this for all non-slurm nodes
+for ((i=2; i<=$num_of_nodes; i++))
+do
+docker exec node_$i mkdir /var/spool/slurmd
+docker exec node_$i chown slurm: /var/spool/slurmd
+docker exec node_$i chmod 777 /var/spool/slurmd
+docker exec node_$i touch /var/log/slurmd.log
+docker exec node_$i chown slurm: /var/log/slurmd.log
+done
+
+docker exec node_1 mkdir /var/spool/slurmctld
+docker exec node_1 chown slurm: /var/spool/slurmctld
+docker exec node_1 chmod 777 /var/spool/
+docker exec node_1 touch /var/log/slurmctld.log
+docker exec node_1 chown slurm: /var/log/slurmctld.log
+docker exec node_1 touch /var/log/slurm_jobacct.log /var/log/slurm_jobcomp.log
+docker exec node_1 chown slurm: /var/log/slurm_jobacct.log /var/log/slurm_jobcomp.log
+
+echo "Starting Slurm"
+
+
+
+for ((i=2; i<=$num_of_nodes; i++))
+do
+docker exec node_$i systemctl enable slurmd.service
+docker exec node_$i systemctl start slurmd.service
+docker exec node_$i systemctl status slurmd.service
+done
+
+docker exec node_1 systemctl enable slurmctld.service
+docker exec node_1 systemctl start slurmctld.service
+docker exec node_1 systemctl status slurmctld.service
+
+echo "Done"
+
+exit 0
 ```
 Followed this guide to setup passwordless ssh between the containers:
 
